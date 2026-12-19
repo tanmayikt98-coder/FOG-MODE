@@ -1,20 +1,35 @@
 {
-  "name": "@fogmode/aws-infra",
+  "name": "fog-mode-2",
+  "private": true,
   "version": "2.0.0",
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.json"
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
   },
   "dependencies": {
-    "@aws-sdk/client-sqs": "^3.700.0",
-    "@fogmode/backend": "*",
-    "@fogmode/core": "*",
-    "@fogmode/db": "*",
-    "@fogmode/shared": "*",
-    "serverless-http": "^3.2.0"
+    "@gsap/react": "^2.1.2",
+    "@hugeicons/core-free-icons": "^4.3.3",
+    "@hugeicons/react": "^1.1.10",
+    "@tailwindcss/vite": "^4.0.3",
+    "gsap": "^3.13.0",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^0.542.0",
+    "motion": "^12.23.12",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^6.30.1",
+    "tailwindcss": "^4.0.3",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
-    "@types/aws-lambda": "^8.10.146",
-    "typescript": "^5.7.2"
+    "@types/leaflet": "^1.9.12",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/web-push": "^3.6.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.2.0"
   }
 }
