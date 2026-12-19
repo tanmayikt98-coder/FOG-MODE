@@ -4,39 +4,46 @@ import {
   Activity,
   Bell,
   Bot,
-  Compass,
-  GitBranch,
   LayoutDashboard,
   LogOut,
   Menu,
   PlusCircle,
+  Radar,
   RefreshCw,
+  Route,
   Settings,
-  ShieldCheck,
   Sliders,
+  TrainFront,
   Wifi,
   WifiOff,
-  X,
+  X
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
 import { useFogMode } from '../context/FogModeContext';
+import { formatRelativeAge } from './RiskBadges';
 import { DemoControlDrawer } from './DemoControlDrawer';
-import { formatRelativeAge } from './RiskBadge';
+import StatusMark from './react-bits/StatusMark';
+import { isDemoMode } from '../lib/demoMode';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { user, logout } = useAuth();
   const {
+    user,
+    logout,
     unreadCount,
-    isDemoMode,
     isOffline,
     simulatedOffline,
     setSimulatedOffline,
     lastSyncedAt,
     refreshAll,
-    loadingData,
     setDemoDrawerOpen,
     selectedSnapshot,
+    dataMode,
+    setDataMode,
+    liveQuota,
+    liveSyncing,
+    syncLiveJourney
   } = useFogMode();
+
+  const demoMode = isDemoMode();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -46,18 +53,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     {
       to: selectedSnapshot ? `/journeys/${selectedSnapshot.journey.journeyId}` : '/dashboard',
       label: 'Live Monitor',
-      icon: <Compass className="w-4 h-4" />,
+      icon: <Radar className="w-4 h-4" />
     },
     { to: '/risk-analysis', label: 'Risk Engine', icon: <Activity className="w-4 h-4" /> },
-    { to: '/routes', label: 'Recovery Routes', icon: <GitBranch className="w-4 h-4" /> },
+    { to: '/routes', label: 'Recovery Routes', icon: <Route className="w-4 h-4" /> },
     { to: '/assistant', label: 'AI Assistant', icon: <Bot className="w-4 h-4" /> },
     {
       to: '/notifications',
       label: 'Notifications',
       icon: <Bell className="w-4 h-4" />,
-      badge: unreadCount > 0 ? unreadCount : undefined,
+      badge: unreadCount > 0 ? unreadCount : undefined
     },
-    { to: '/settings', label: 'Profile & Settings', icon: <Settings className="w-4 h-4" /> },
+    { to: '/settings', label: 'Profile & Settings', icon: <Settings className="w-4 h-4" /> }
   ];
 
   const handleLogout = () => {
@@ -66,19 +73,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#050914] text-slate-100">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col border-r border-slate-800/80 bg-[#070D1B]/95 backdrop-blur-xl">
-        <div className="p-5 border-b border-slate-800/80">
+    <div className="min-h-screen flex bg-[#EEF2F7] text-[#0E2238]">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col border-r border-[#1B3A5C]/12 bg-[#F8FAFC]/90 backdrop-blur-xl">
+        <div className="p-5 border-b border-[#1B3A5C]/10">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-blue-500/25">
-              <ShieldCheck className="w-5 h-5 text-slate-950" />
+            <div className="w-9 h-9 rounded-xl bg-[#1B3A5C] flex items-center justify-center shadow-md shadow-[#1B3A5C]/20">
+              <TrainFront className="w-5 h-5 text-[#F8FAFC]" />
             </div>
             <div>
-              <div className="font-display font-bold tracking-tight text-white text-base leading-none">
-                FOG MODE <span className="text-cyan-400">2.0</span>
+              <div className="font-display font-bold tracking-tight text-[#0E2238] text-base leading-none">
+                FOG MODE{' '}
+                <span className="bg-[#D97706] text-[#F8FAFC] px-1.5 py-0.5 rounded text-xs">
+                  2.0
+                </span>
               </div>
-              <div className="text-[10px] font-mono text-slate-400 mt-1 uppercase tracking-wider">
+              <div className="text-[10px] font-mono text-[#1B3A5C]/65 mt-1 uppercase tracking-wider">
                 Rail Recovery AI
               </div>
             </div>
@@ -91,10 +100,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={item.label}
               to={item.to}
               className={({ isActive }) =>
-                `flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition ${
+                `flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition ${
                   isActive
-                    ? 'bg-gradient-to-r from-blue-600/25 to-cyan-500/15 text-cyan-200 border border-cyan-500/30'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/50 border border-transparent'
+                    ? 'bg-[#0D9488] text-[#F8FAFC] shadow-sm shadow-[#0D9488]/30'
+                    : 'text-[#1B3A5C]/75 hover:text-[#0E2238] hover:bg-[#E6EDF6]'
                 }`
               }
             >
@@ -103,7 +112,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {item.label}
               </span>
               {item.badge !== undefined && (
-                <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[11px] font-bold">
+                <span className="px-2 py-0.5 rounded-full bg-[#D97706] text-[#F8FAFC] text-[11px] font-bold">
                   {item.badge}
                 </span>
               )}
@@ -111,23 +120,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
 
-        <div className="p-4 border-t border-slate-800/80 space-y-3">
-          <button
-            onClick={() => setDemoDrawerOpen(true)}
-            className="w-full px-3 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600/30 to-cyan-600/20 border border-cyan-500/35 text-cyan-200 text-xs font-semibold flex items-center justify-center gap-2 hover:from-indigo-600/40 hover:to-cyan-600/30 transition"
-          >
-            <Sliders className="w-4 h-4" />
-            Demo Control Panel
-          </button>
+        <div className="p-4 border-t border-[#1B3A5C]/10 space-y-3">
+          {demoMode && (
+            <button
+              onClick={() => setDemoDrawerOpen(true)}
+              className="w-full px-3 py-2.5 rounded-xl bg-[#1B3A5C] text-[#F8FAFC] text-xs font-bold flex items-center justify-center gap-2 hover:bg-[#0E2238] transition shadow-md shadow-[#1B3A5C]/15"
+            >
+              <Sliders className="w-4 h-4 text-[#D97706]" />
+              Demo Control Panel
+            </button>
+          )}
 
           <div className="flex items-center justify-between px-1">
             <div className="min-w-0">
-              <div className="text-xs font-semibold text-slate-200 truncate">{user?.name}</div>
-              <div className="text-[11px] text-slate-500 truncate">{user?.email}</div>
+              <div className="text-xs font-semibold text-[#0E2238] truncate">
+                {demoMode ? (user?.name ?? 'Guest') : 'FOG MODE'}
+              </div>
+              <div className="text-[11px] text-[#1B3A5C]/60 truncate">
+                {demoMode ? (user?.email ?? 'demo@fogmode.ai') : 'Live connection protection'}
+              </div>
             </div>
             <button
               onClick={handleLogout}
-              className="p-2 rounded-lg text-slate-400 hover:text-rose-300 hover:bg-slate-800"
+              className="p-2 rounded-lg text-[#1B3A5C]/65 hover:text-rose-700 hover:bg-[#E6EDF6]"
               title="Logout"
             >
               <LogOut className="w-4 h-4" />
@@ -136,108 +151,122 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Telemetry Bar */}
-        <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#070D1B]/85 backdrop-blur-xl px-4 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+        <header className="sticky top-0 z-30 border-b border-[#1B3A5C]/10 bg-[#F8FAFC]/85 backdrop-blur-xl px-4 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-lg bg-slate-800/70 text-slate-200"
+              className="lg:hidden p-2 rounded-lg bg-[#E6EDF6] text-[#0E2238]"
               aria-label="Toggle Menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
 
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono border ${
-                isDemoMode
-                  ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/35'
-                  : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+            <button
+              onClick={() => demoMode && setDataMode(dataMode === 'DEMO' ? 'LIVE_IRCTC' : 'DEMO')}
+              className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border transition ${
+                dataMode === 'LIVE_IRCTC'
+                  ? 'bg-[#D97706]/18 text-[#92400E] border-[#D97706]/50'
+                  : 'bg-[#0D9488]/18 text-[#115E59] border-[#0D9488]/45'
               }`}
+              title="Toggle between Demo Simulator and cached/live IRCTC RapidAPI telemetry"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
-              {isDemoMode ? 'DEMO TELEMETRY MODE' : 'LIVE RAIL API'}
-            </span>
+              <StatusMark
+                status={isOffline ? 'pending' : 'running'}
+                size={14}
+                color={dataMode === 'LIVE_IRCTC' ? '#D97706' : '#0D9488'}
+                doneColor="#0D9488"
+              />
+              {demoMode ? (dataMode === 'LIVE_IRCTC' ? 'IRCTC LIVE FEED' : 'DEMO TELEMETRY MODE') : 'LIVE TRAIN FEED'}
+            </button>
+
+            <button
+              onClick={() => void syncLiveJourney()}
+              disabled={isOffline || liveSyncing}
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1B3A5C] hover:bg-[#0E2238] text-[#F8FAFC] text-[11px] font-mono font-semibold transition disabled:opacity-45"
+              title="Manual sync protects your monthly RapidAPI call limit"
+            >
+              <RefreshCw className={`w-3 h-3 ${liveSyncing ? 'animate-spin' : ''}`} />
+              {liveSyncing ? 'Syncing IRCTC...' : 'Sync IRCTC Now'}
+              {liveQuota?.remaining !== undefined && (
+                <span className="ml-1 px-1.5 py-0.2 rounded bg-[#D97706] text-[#F8FAFC] text-[10px]">
+                  {liveQuota.remaining}/{liveQuota.limit ?? 10}
+                </span>
+              )}
+            </button>
 
             {isOffline ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/35">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono bg-[#D97706]/18 text-[#92400E] border border-[#D97706]/45">
                 <WifiOff className="w-3.5 h-3.5" />
-                OFFLINE FOG MODE • Cached {formatRelativeAge(lastSyncedAt ?? undefined)}
+                OFFLINE FOG MODE • Cached {formatRelativeAge(lastSyncedAt)}
               </span>
             ) : (
-              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-400 font-mono">
-                <Wifi className="w-3.5 h-3.5 text-emerald-400" />
-                Synced {formatRelativeAge(lastSyncedAt ?? undefined)}
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-[#1B3A5C]/70 font-mono">
+                <Wifi className="w-3.5 h-3.5 text-[#0F766E]" />
+                Synced {formatRelativeAge(lastSyncedAt)}
               </span>
             )}
           </div>
 
           <div className="flex items-center gap-2">
+            {demoMode && (
             <button
               onClick={() => setSimulatedOffline(!simulatedOffline)}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
                 simulatedOffline
-                  ? 'bg-amber-500/20 border-amber-500/40 text-amber-200'
-                  : 'bg-slate-900 border-slate-700 text-slate-300 hover:text-white'
+                  ? 'bg-[#D97706]/20 border-[#D97706]/45 text-[#92400E]'
+                  : 'bg-[#EEF2F7] border-[#1B3A5C]/15 text-[#0E2238] hover:bg-[#DCE6F2]'
               }`}
-              title="Test Offline Fog Mode caching and reconnect sync"
             >
               {simulatedOffline ? 'Go Online & Sync' : 'Simulate Offline'}
             </button>
-
+            )}
             <button
-              onClick={() => void refreshAll()}
-              disabled={loadingData || isOffline}
-              className="p-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 hover:text-white disabled:opacity-40"
+              onClick={refreshAll}
+              disabled={isOffline}
+              className="p-2 rounded-lg bg-[#EEF2F7] border border-[#1B3A5C]/15 text-[#0E2238] hover:bg-[#DCE6F2] disabled:opacity-40"
               title="Refresh Live Telemetry"
             >
-              <RefreshCw className={`w-4 h-4 ${loadingData ? 'animate-spin' : ''}`} />
+              <RefreshCw className="w-4 h-4" />
             </button>
-
-            <button
-              onClick={() => setDemoDrawerOpen(true)}
-              className="lg:hidden px-2.5 py-1.5 rounded-lg bg-cyan-600/20 border border-cyan-500/40 text-cyan-200 text-xs font-semibold flex items-center gap-1.5"
-            >
-              <Sliders className="w-3.5 h-3.5" /> Demo
-            </button>
+            {demoMode && (
+              <button
+                onClick={() => setDemoDrawerOpen(true)}
+                className="lg:hidden px-3 py-1.5 rounded-lg bg-[#D97706] text-[#F8FAFC] text-xs font-bold flex items-center gap-1.5"
+              >
+                <Sliders className="w-3.5 h-3.5" /> Demo
+              </button>
+            )}
           </div>
         </header>
 
-        {/* Mobile Drawer Nav */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-b border-slate-800 bg-[#0A1120] p-3 space-y-1">
+          <div className="lg:hidden border-b border-[#1B3A5C]/10 bg-[#F8FAFC] p-3 space-y-1">
             {navItems.map((item) => (
               <NavLink
                 key={item.label}
                 to={item.to}
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-between px-3 py-2 rounded-lg text-sm text-slate-200 hover:bg-slate-800"
+                className="flex items-center justify-between px-3 py-2 rounded-lg text-sm text-[#0E2238] hover:bg-[#E6EDF6]"
               >
                 <span className="flex items-center gap-2">
                   {item.icon}
                   {item.label}
                 </span>
                 {item.badge !== undefined && (
-                  <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-xs">
+                  <span className="px-2 py-0.5 rounded-full bg-[#D97706] text-[#F8FAFC] text-xs font-bold">
                     {item.badge}
                   </span>
                 )}
               </NavLink>
             ))}
-            <button
-              onClick={handleLogout}
-              className="w-full text-left px-3 py-2 rounded-lg text-sm text-rose-300 hover:bg-slate-800 flex items-center gap-2"
-            >
-              <LogOut className="w-4 h-4" /> Logout
-            </button>
           </div>
         )}
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">{children}</main>
       </div>
 
-      <DemoControlDrawer />
+      {demoMode && <DemoControlDrawer />}
     </div>
   );
 }

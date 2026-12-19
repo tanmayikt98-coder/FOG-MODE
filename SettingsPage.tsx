@@ -1,155 +1,122 @@
 import React, { useState } from 'react';
-import { RiskLevel, WalkingSpeedProfile } from '@fogmode/shared';
 import { CheckCircle2, Save, Shield, Trash2 } from 'lucide-react';
-import { api } from '../api/client';
-import { clearOfflineCache, readOfflineCache } from '../api/offlineCache';
-import { useAuth } from '../context/AuthContext';
 import { useFogMode } from '../context/FogModeContext';
+import type { UserPreferences } from '../types/fogMode';
 
 export function SettingsPage() {
-  const { user, setUser } = useAuth();
-  const { isOffline, simulatedOffline, setSimulatedOffline, refreshAll, lastSyncedAt } = useFogMode();
+  const {
+    user,
+    updatePreferences,
+    isOffline,
+    simulatedOffline,
+    setSimulatedOffline,
+    lastSyncedAt,
+    journeys,
+    clearOfflineCache
+  } = useFogMode();
 
   const [name, setName] = useState(user?.name ?? '');
   const [phone, setPhone] = useState(user?.phone ?? '');
-  const [walkingSpeed, setWalkingSpeed] = useState<WalkingSpeedProfile>(
-    user?.preferences.walkingSpeed ?? 'NORMAL'
-  );
-  const [safetyBuffer, setSafetyBuffer] = useState(user?.preferences.safetyBufferMinutes ?? 6);
-  const [elderly, setElderly] = useState(
-    user?.preferences.emergencyRequirements.elderlyPassenger ?? false
-  );
-  const [children, setChildren] = useState(
-    user?.preferences.emergencyRequirements.travelingWithChildren ?? false
-  );
-  const [accessibility, setAccessibility] = useState(
-    user?.preferences.emergencyRequirements.accessibilityRequired ?? false
-  );
-  const [extraMins, setExtraMins] = useState(
-    user?.preferences.emergencyRequirements.additionalTransferMinutes ?? 0
-  );
-  const [inApp, setInApp] = useState(user?.preferences.notifications.inAppEnabled ?? true);
-  const [emailEnabled, setEmailEnabled] = useState(
-    user?.preferences.notifications.emailEnabled ?? true
-  );
-  const [smsEnabled, setSmsEnabled] = useState(user?.preferences.notifications.smsEnabled ?? false);
-  const [pushEnabled, setPushEnabled] = useState(user?.preferences.notifications.pushEnabled ?? true);
-  const [cooldown, setCooldown] = useState(user?.preferences.notifications.cooldownMinutes ?? 10);
-  const [minRisk, setMinRisk] = useState<RiskLevel>(
-    user?.preferences.notifications.minimumRiskAlertLevel ?? 'YELLOW'
-  );
-  const [gpsConsent, setGpsConsent] = useState(user?.preferences.privacy.gpsConsentGranted ?? false);
-  const [offlineCaching, setOfflineCaching] = useState(
-    user?.preferences.privacy.offlineCachingEnabled ?? true
+  const [prefs, setPrefs] = useState<UserPreferences>(
+    user?.preferences ?? {
+      walkingSpeed: 'NORMAL',
+      safetyBufferMinutes: 6,
+      emergencyRequirements: {
+        elderlyPassenger: false,
+        travelingWithChildren: false,
+        accessibilityRequired: false,
+        additionalTransferMinutes: 0
+      },
+      notifications: {
+        inAppEnabled: true,
+        emailEnabled: true,
+        smsEnabled: false,
+        pushEnabled: true,
+        cooldownMinutes: 10,
+        minimumRiskAlertLevel: 'YELLOW'
+      },
+      privacy: {
+        gpsConsentGranted: false,
+        offlineCachingEnabled: true,
+        autoSyncOnReconnect: true
+      }
+    }
   );
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  const cacheSnapshot = readOfflineCache();
 
   const handleSave = async () => {
-    if (isOffline) return;
-    setSaving(true);
-    setSavedMsg(null);
-    try {
-      const res = await api.updatePreferences({
-        name,
-        phone,
-        preferences: {
-          walkingSpeed,
-          safetyBufferMinutes: safetyBuffer,
-          emergencyRequirements: {
-            elderlyPassenger: elderly,
-            travelingWithChildren: children,
-            accessibilityRequired: accessibility,
-            additionalTransferMinutes: extraMins,
-          },
-          notifications: {
-            inAppEnabled: inApp,
-            emailEnabled,
-            smsEnabled,
-            pushEnabled,
-            cooldownMinutes: cooldown,
-            minimumRiskAlertLevel: minRisk,
-          },
-          privacy: {
-            gpsConsentGranted: gpsConsent,
-            offlineCachingEnabled: offlineCaching,
-            autoSyncOnReconnect: true,
-          },
-        },
-      });
-      setUser(res.user);
-      await refreshAll();
-      setSavedMsg('Preferences saved and active journeys recalculated.');
-    } finally {
-      setSaving(false);
-    }
+    await updatePreferences(name, phone, prefs);
+    setSavedMsg('Preferences saved and active journeys recalculated.');
   };
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
-            Profile, Accessibility &amp; Fog Mode Settings
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0E2238]">
+            Profile, Accessibility & Fog Mode Settings
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Configure walking pace, safety buffers, emergency needs, notification cooldowns, and offline sync.
+          <p className="text-sm text-[#0E2238]/65 mt-1">
+            Configure walking pace, safety buffers, emergency needs, notification cooldowns, and
+            offline sync.
           </p>
         </div>
 
         <button
-          disabled={saving || isOffline}
+          disabled={isOffline}
           onClick={() => void handleSave()}
-          className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white text-sm font-semibold flex items-center gap-2 disabled:opacity-40"
+          className="px-5 py-2.5 rounded-xl bg-[#D97706] hover:bg-[#B45309] border border-[#B45309] text-[#F8FAFC] text-sm font-extrabold flex items-center gap-2 disabled:opacity-40"
         >
-          <Save className="w-4 h-4" /> {saving ? 'Saving...' : 'Save Settings'}
+          <Save className="w-4 h-4" /> Save Settings
         </button>
       </div>
 
       {savedMsg && (
-        <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-200 text-xs flex items-center gap-2">
+        <div className="p-3.5 rounded-xl bg-[#0D9488]/20 border border-[#0D9488]/50 text-[#0E2238] text-xs font-semibold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4" /> {savedMsg}
         </div>
       )}
 
-      {/* Personal Info */}
       <div className="glass-panel rounded-2xl p-6 space-y-4">
-        <h2 className="font-display font-semibold text-lg text-white">Passenger Profile</h2>
+        <h2 className="font-display font-bold text-lg text-[#0E2238]">Passenger Profile</h2>
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Full Name</label>
+            <label className="block text-xs text-[#0E2238]/70 mb-1">Full Name</label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-xl bg-navy-950 border border-slate-700 px-3 py-2 text-sm text-white"
+              className="w-full rounded-xl bg-white border border-[#0E2238]/15 px-3 py-2 text-sm text-[#0E2238]"
             />
           </div>
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Mobile Phone (SMS Alerts)</label>
+            <label className="block text-xs text-[#0E2238]/70 mb-1">
+              Mobile Phone (SMS Alerts)
+            </label>
             <input
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full rounded-xl bg-navy-950 border border-slate-700 px-3 py-2 text-sm text-white"
+              className="w-full rounded-xl bg-white border border-[#0E2238]/15 px-3 py-2 text-sm text-[#0E2238]"
             />
           </div>
         </div>
       </div>
 
-      {/* Transfer & Emergency Preferences */}
       <div className="glass-panel rounded-2xl p-6 space-y-4">
-        <h2 className="font-display font-semibold text-lg text-white">
-          Walking Speed, Safety Buffer &amp; Emergency Journey Mode
+        <h2 className="font-display font-bold text-lg text-[#0E2238]">
+          Walking Speed, Safety Buffer & Emergency Journey Mode
         </h2>
-
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Walking Speed</label>
+            <label className="block text-xs text-[#0E2238]/70 mb-1">Walking Speed</label>
             <select
-              value={walkingSpeed}
-              onChange={(e) => setWalkingSpeed(e.target.value as WalkingSpeedProfile)}
-              className="w-full rounded-xl bg-navy-950 border border-slate-700 px-3 py-2 text-sm text-white"
+              value={prefs.walkingSpeed}
+              onChange={(e) =>
+                setPrefs((p) => ({
+                  ...p,
+                  walkingSpeed: e.target.value as UserPreferences['walkingSpeed']
+                }))
+              }
+              className="w-full rounded-xl bg-white border border-[#0E2238]/15 px-3 py-2 text-sm text-[#0E2238]"
             >
               <option value="SLOW">Slow (~0.8 m/s)</option>
               <option value="NORMAL">Normal (~1.2 m/s)</option>
@@ -158,89 +125,106 @@ export function SettingsPage() {
           </div>
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-400">Default Safety Buffer</span>
-              <span className="font-mono text-cyan-300">{safetyBuffer} min</span>
+              <span className="text-[#0E2238]/70">Default Safety Buffer</span>
+              <span className="font-mono font-bold text-[#0E2238]">
+                {prefs.safetyBufferMinutes} min
+              </span>
             </div>
             <input
               type="range"
               min={2}
               max={25}
-              value={safetyBuffer}
-              onChange={(e) => setSafetyBuffer(Number(e.target.value))}
-              className="w-full accent-cyan-400 mt-2"
+              value={prefs.safetyBufferMinutes}
+              onChange={(e) =>
+                setPrefs((p) => ({ ...p, safetyBufferMinutes: Number(e.target.value) }))
+              }
+              className="w-full accent-[#0E2238] mt-2"
             />
           </div>
         </div>
 
         <div className="grid sm:grid-cols-3 gap-3 pt-2">
-          <label className="p-3 rounded-xl bg-navy-950/70 border border-slate-800 flex items-center gap-2.5 text-xs">
-            <input
-              type="checkbox"
-              checked={elderly}
-              onChange={(e) => setElderly(e.target.checked)}
-              className="accent-cyan-400"
-            />
-            Elderly Passenger (+3m)
-          </label>
-          <label className="p-3 rounded-xl bg-navy-950/70 border border-slate-800 flex items-center gap-2.5 text-xs">
-            <input
-              type="checkbox"
-              checked={children}
-              onChange={(e) => setChildren(e.target.checked)}
-              className="accent-cyan-400"
-            />
-            Travelling with Children (+2m)
-          </label>
-          <label className="p-3 rounded-xl bg-navy-950/70 border border-slate-800 flex items-center gap-2.5 text-xs">
-            <input
-              type="checkbox"
-              checked={accessibility}
-              onChange={(e) => setAccessibility(e.target.checked)}
-              className="accent-cyan-400"
-            />
-            Lift / Step-Free Required (+3m)
-          </label>
+          {[
+            { key: 'elderlyPassenger' as const, label: 'Elderly Passenger (+3m)' },
+            { key: 'travelingWithChildren' as const, label: 'Travelling with Children (+2m)' },
+            { key: 'accessibilityRequired' as const, label: 'Lift / Step-Free Required (+3m)' }
+          ].map((item) => (
+            <label
+              key={item.key}
+              className="p-3 rounded-xl bg-[#F8FAFC] border border-[#0E2238]/12 flex items-center gap-2.5 text-xs font-medium text-[#0E2238]"
+            >
+              <input
+                type="checkbox"
+                checked={prefs.emergencyRequirements[item.key]}
+                onChange={(e) =>
+                  setPrefs((p) => ({
+                    ...p,
+                    emergencyRequirements: {
+                      ...p.emergencyRequirements,
+                      [item.key]: e.target.checked
+                    }
+                  }))
+                }
+                className="accent-[#0E2238]"
+              />
+              {item.label}
+            </label>
+          ))}
         </div>
 
         <div>
           <div className="flex justify-between text-xs mb-1">
-            <span className="text-slate-400">Extra Emergency Transfer Buffer</span>
-            <span className="font-mono text-amber-300">+{extraMins} min</span>
+            <span className="text-[#0E2238]/70">Extra Emergency Transfer Buffer</span>
+            <span className="font-mono font-bold text-amber-700">
+              +{prefs.emergencyRequirements.additionalTransferMinutes} min
+            </span>
           </div>
           <input
             type="range"
             min={0}
             max={30}
-            value={extraMins}
-            onChange={(e) => setExtraMins(Number(e.target.value))}
-            className="w-full accent-amber-400"
+            value={prefs.emergencyRequirements.additionalTransferMinutes}
+            onChange={(e) =>
+              setPrefs((p) => ({
+                ...p,
+                emergencyRequirements: {
+                  ...p.emergencyRequirements,
+                  additionalTransferMinutes: Number(e.target.value)
+                }
+              }))
+            }
+            className="w-full accent-amber-600"
           />
         </div>
       </div>
 
-      {/* Notification Preferences */}
       <div className="glass-panel rounded-2xl p-6 space-y-4">
-        <h2 className="font-display font-semibold text-lg text-white">
-          Notification Channels &amp; Anti-Spam Cooldown
+        <h2 className="font-display font-bold text-lg text-[#0E2238]">
+          Notification Channels & Anti-Spam Cooldown
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { label: 'In-App Alerts', val: inApp, set: setInApp },
-            { label: 'Email (SES/SNS)', val: emailEnabled, set: setEmailEnabled },
-            { label: 'SMS (SNS)', val: smsEnabled, set: setSmsEnabled },
-            { label: 'Browser Push', val: pushEnabled, set: setPushEnabled },
-          ].map((c) => (
+            { key: 'inAppEnabled' as const, label: 'In-App Alerts' },
+            { key: 'emailEnabled' as const, label: 'Email (SES/SNS)' },
+            { key: 'smsEnabled' as const, label: 'SMS (SNS)' },
+            { key: 'pushEnabled' as const, label: 'Browser Push' }
+          ].map((ch) => (
             <label
-              key={c.label}
-              className="p-3 rounded-xl bg-navy-950/70 border border-slate-800 flex items-center gap-2 text-xs"
+              key={ch.key}
+              className="p-3 rounded-xl bg-[#F8FAFC] border border-[#0E2238]/12 flex items-center gap-2 text-xs font-medium text-[#0E2238]"
             >
               <input
                 type="checkbox"
-                checked={c.val}
-                onChange={(e) => c.set(e.target.checked)}
-                className="accent-cyan-400"
+                checked={prefs.notifications[ch.key]}
+                onChange={(e) =>
+                  setPrefs((p) => ({
+                    ...p,
+                    notifications: { ...p.notifications, [ch.key]: e.target.checked }
+                  }))
+                }
+                className="accent-[#0E2238]"
               />
-              {c.label}
+              {ch.label}
             </label>
           ))}
         </div>
@@ -248,84 +232,112 @@ export function SettingsPage() {
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-400">Duplicate Alert Cooldown</span>
-              <span className="font-mono text-cyan-300">{cooldown} min</span>
+              <span className="text-[#0E2238]/70">Duplicate Alert Cooldown</span>
+              <span className="font-mono font-bold text-[#0E2238]">
+                {prefs.notifications.cooldownMinutes} min
+              </span>
             </div>
             <input
               type="range"
               min={1}
               max={60}
-              value={cooldown}
-              onChange={(e) => setCooldown(Number(e.target.value))}
-              className="w-full accent-cyan-400"
+              value={prefs.notifications.cooldownMinutes}
+              onChange={(e) =>
+                setPrefs((p) => ({
+                  ...p,
+                  notifications: {
+                    ...p.notifications,
+                    cooldownMinutes: Number(e.target.value)
+                  }
+                }))
+              }
+              className="w-full accent-[#0E2238]"
             />
           </div>
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Minimum Risk Alert Level</label>
+            <label className="block text-xs text-[#0E2238]/70 mb-1">
+              Minimum Risk Alert Level
+            </label>
             <select
-              value={minRisk}
-              onChange={(e) => setMinRisk(e.target.value as RiskLevel)}
-              className="w-full rounded-xl bg-navy-950 border border-slate-700 px-3 py-2 text-sm text-white"
+              value={prefs.notifications.minimumRiskAlertLevel}
+              onChange={(e) =>
+                setPrefs((p) => ({
+                  ...p,
+                  notifications: {
+                    ...p.notifications,
+                    minimumRiskAlertLevel: e.target.value as 'YELLOW' | 'ORANGE' | 'RED'
+                  }
+                }))
+              }
+              className="w-full rounded-xl bg-white border border-[#0E2238]/15 px-3 py-2 text-sm text-[#0E2238]"
             >
-              <option value="YELLOW">YELLOW (At Risk &amp; above)</option>
-              <option value="ORANGE">ORANGE (High Risk &amp; above)</option>
+              <option value="YELLOW">YELLOW (At Risk & above)</option>
+              <option value="ORANGE">ORANGE (High Risk & above)</option>
               <option value="RED">RED (Likely Missed only)</option>
             </select>
           </div>
         </div>
       </div>
 
-      {/* Privacy & Offline Fog Mode */}
       <div className="glass-panel rounded-2xl p-6 space-y-4">
         <div className="flex items-center gap-2">
-          <Shield className="w-5 h-5 text-cyan-400" />
-          <h2 className="font-display font-semibold text-lg text-white">
-            Privacy &amp; Offline Fog Mode Cache
+          <Shield className="w-5 h-5 text-[#0F766E]" />
+          <h2 className="font-display font-bold text-lg text-[#0E2238]">
+            Privacy & Offline Fog Mode Cache
           </h2>
         </div>
 
         <div className="grid sm:grid-cols-2 gap-3 text-xs">
-          <label className="p-3 rounded-xl bg-navy-950/70 border border-slate-800 flex items-center gap-2.5">
+          <label className="p-3 rounded-xl bg-[#F8FAFC] border border-[#0E2238]/12 flex items-center gap-2.5 font-medium text-[#0E2238]">
             <input
               type="checkbox"
-              checked={gpsConsent}
-              onChange={(e) => setGpsConsent(e.target.checked)}
-              className="accent-cyan-400"
+              checked={prefs.privacy.gpsConsentGranted}
+              onChange={(e) =>
+                setPrefs((p) => ({
+                  ...p,
+                  privacy: { ...p.privacy, gpsConsentGranted: e.target.checked }
+                }))
+              }
+              className="accent-[#0E2238]"
             />
             Allow GPS Location Access (explicit consent)
           </label>
-          <label className="p-3 rounded-xl bg-navy-950/70 border border-slate-800 flex items-center gap-2.5">
+          <label className="p-3 rounded-xl bg-[#F8FAFC] border border-[#0E2238]/12 flex items-center gap-2.5 font-medium text-[#0E2238]">
             <input
               type="checkbox"
-              checked={offlineCaching}
-              onChange={(e) => setOfflineCaching(e.target.checked)}
-              className="accent-cyan-400"
+              checked={prefs.privacy.offlineCachingEnabled}
+              onChange={(e) =>
+                setPrefs((p) => ({
+                  ...p,
+                  privacy: { ...p.privacy, offlineCachingEnabled: e.target.checked }
+                }))
+              }
+              className="accent-[#0E2238]"
             />
-            Cache active journeys &amp; risks for Offline Fog Mode
+            Cache active journeys & risks for Offline Fog Mode
           </label>
         </div>
 
-        <div className="p-4 rounded-xl bg-navy-950/80 border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#0E2238]/12 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div>
-            <div className="text-slate-200 font-semibold">
-              Cached Journeys: {cacheSnapshot?.journeys.length ?? 0} • Last Synced:{' '}
-              {lastSyncedAt ? new Date(lastSyncedAt).toLocaleTimeString() : '—'}
+            <div className="text-[#0E2238] font-bold">
+              Cached Journeys: {journeys.length} • Last Synced:{' '}
+              {new Date(lastSyncedAt).toLocaleTimeString()}
             </div>
-            <div className="text-slate-400 mt-0.5">
-              Offline Fog Mode automatically serves cached status &amp; syncs on reconnect.
+            <div className="text-[#0E2238]/65 mt-0.5">
+              Offline Fog Mode automatically serves cached status & syncs on reconnect.
             </div>
           </div>
-
           <div className="flex items-center gap-2">
             <button
               onClick={() => setSimulatedOffline(!simulatedOffline)}
-              className="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-200 font-semibold"
+              className="px-3 py-1.5 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 font-semibold"
             >
               {simulatedOffline ? 'Restore Connectivity' : 'Test Offline Mode'}
             </button>
             <button
-              onClick={() => clearOfflineCache()}
-              className="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:text-white flex items-center gap-1"
+              onClick={clearOfflineCache}
+              className="px-3 py-1.5 rounded-lg bg-white border border-[#0E2238]/15 text-[#0E2238] hover:bg-[#EEF2F7] flex items-center gap-1"
             >
               <Trash2 className="w-3.5 h-3.5" /> Clear Cache
             </button>

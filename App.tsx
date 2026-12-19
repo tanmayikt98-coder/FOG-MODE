@@ -1,115 +1,129 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { FogModeProvider, useFogMode } from './context/FogModeContext';
 import { AppShell } from './components/AppShell';
-import { AuthProvider, useAuth } from './context/AuthContext';
-import { FogModeProvider } from './context/FogModeContext';
-import { AlternativeRoutesPage } from './pages/AlternativeRoutesPage';
-import { AssistantPage } from './pages/AssistantPage';
-import { LoginPage, RegisterPage } from './pages/AuthPages';
-import { DashboardPage } from './pages/DashboardPage';
-import { JourneyCreatePage } from './pages/JourneyCreatePage';
-import { JourneyMonitorPage } from './pages/JourneyMonitorPage';
 import { LandingPage } from './pages/LandingPage';
-import { NotificationsPage } from './pages/NotificationsPage';
-import { RiskAnalysisPage } from './pages/RiskAnalysisPage';
-import { SettingsPage } from './pages/SettingsPage';
+import { PageSkeleton } from './components/fog/Skeleton';
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#050914] text-cyan-300 font-mono text-sm">
-        Initializing FOG MODE 2.0 telemetry...
-      </div>
-    );
-  }
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
+// Secondary pages load on demand so the landing/checker bundle stays light.
+const DashboardPage = lazy(() =>
+  import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage }))
+);
+const JourneyBuilderPage = lazy(() =>
+  import('./pages/JourneyBuilderPage').then((m) => ({ default: m.JourneyBuilderPage }))
+);
+const JourneyDetailPage = lazy(() =>
+  import('./pages/JourneyDetailPage').then((m) => ({ default: m.JourneyDetailPage }))
+);
+const RiskAnalysisPage = lazy(() =>
+  import('./pages/RiskAnalysisPage').then((m) => ({ default: m.RiskAnalysisPage }))
+);
+const RoutesPage = lazy(() =>
+  import('./pages/RoutesPage').then((m) => ({ default: m.RoutesPage }))
+);
+const AssistantPage = lazy(() =>
+  import('./pages/AssistantPage').then((m) => ({ default: m.AssistantPage }))
+);
+const NotificationsPage = lazy(() =>
+  import('./pages/NotificationsPage').then((m) => ({ default: m.NotificationsPage }))
+);
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
+);
+const LoginPage = lazy(() =>
+  import('./pages/AuthPages').then((m) => ({ default: m.LoginPage }))
+);
+const RegisterPage = lazy(() =>
+  import('./pages/AuthPages').then((m) => ({ default: m.RegisterPage }))
+);
+
+function PageFallback() {
+  return <PageSkeleton />;
+}
+
+function ProtectedShell({ children }: { children: React.ReactNode }) {
+  const { user } = useFogMode();
+  if (!user) return <Navigate to="/login" replace />;
   return <AppShell>{children}</AppShell>;
 }
 
-export function App() {
+export default function App() {
   return (
-    <AuthProvider>
-      <FogModeProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <DashboardPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/journeys/new"
-              element={
-                <ProtectedRoute>
-                  <JourneyCreatePage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/journeys/:id"
-              element={
-                <ProtectedRoute>
-                  <JourneyMonitorPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/risk-analysis"
-              element={
-                <ProtectedRoute>
-                  <RiskAnalysisPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/routes"
-              element={
-                <ProtectedRoute>
-                  <AlternativeRoutesPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/assistant"
-              element={
-                <ProtectedRoute>
-                  <AssistantPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/notifications"
-              element={
-                <ProtectedRoute>
-                  <NotificationsPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/settings"
-              element={
-                <ProtectedRoute>
-                  <SettingsPage />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </BrowserRouter>
-      </FogModeProvider>
-    </AuthProvider>
+    <FogModeProvider>
+      <BrowserRouter>
+        <Suspense fallback={<PageFallback />}>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedShell>
+                <DashboardPage />
+              </ProtectedShell>
+            }
+          />
+          <Route
+            path="/journeys/new"
+            element={
+              <ProtectedShell>
+                <JourneyBuilderPage />
+              </ProtectedShell>
+            }
+          />
+          <Route
+            path="/journeys/:id"
+            element={
+              <ProtectedShell>
+                <JourneyDetailPage />
+              </ProtectedShell>
+            }
+          />
+          <Route
+            path="/risk-analysis"
+            element={
+              <ProtectedShell>
+                <RiskAnalysisPage />
+              </ProtectedShell>
+            }
+          />
+          <Route
+            path="/routes"
+            element={
+              <ProtectedShell>
+                <RoutesPage />
+              </ProtectedShell>
+            }
+          />
+          <Route
+            path="/assistant"
+            element={
+              <ProtectedShell>
+                <AssistantPage />
+              </ProtectedShell>
+            }
+          />
+          <Route
+            path="/notifications"
+            element={
+              <ProtectedShell>
+                <NotificationsPage />
+              </ProtectedShell>
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <ProtectedShell>
+                <SettingsPage />
+              </ProtectedShell>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </FogModeProvider>
   );
 }
-
-export default App;
